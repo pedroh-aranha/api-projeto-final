@@ -1,12 +1,15 @@
 // app.js: monta a aplicação Express (middlewares e rotas).
 import express from 'express';
+import cors from 'cors';
+import authRoutes from './routes/authRoutes.js';
 import modalidadesRoutes from './routes/modalidadesRoutes.js';
-import turmasRoutes from './routes/turmasRoutes.js'
-import usuariosRoutes from './routes/usuariosRoutes.js';
+import turmasRoutes from './routes/turmasRoutes.js';
 import { ErroApi } from './erros.js';
 
 const app = express();
 
+// Libera o front-end (outro endereço) para chamar a API
+app.use(cors());
 // Permite receber JSON no corpo das requisições (req.body)
 app.use(express.json());
 
@@ -16,36 +19,32 @@ app.get('/health', (req, res) => {
 
 app.get('/', (req, res) => {
   res.json({
-    nome: 'API Gym Controller',
-    versao: '0.2.0',
+    nome: 'API Gestão de Academia',
+    versao: '1.0.0',
     rotas: [
+      'POST /api/auth/cadastro',
+      'POST /api/auth/login',
+      'GET /api/auth/me',
       'GET /api/modalidades',
       'GET /api/modalidades/:id',
       'POST /api/modalidades',
       'PUT /api/modalidades/:id',
       'DELETE /api/modalidades/:id',
-
       'GET /api/turmas',
       'GET /api/turmas/:id',
       'POST /api/turmas',
       'PUT /api/turmas/:id',
+      'PATCH /api/turmas/:id/status',
       'DELETE /api/turmas/:id',
-
-      'GET /api/usuarios',
-      'GET /api/usuarios/:id',
-      'POST /api/usuarios',
-      'PUT /api/usuarios/:id',
-      'DELETE /api/usuarios/:id',
     ],
   });
 });
 
-// Rotas da API: /api/modalidades, /api/turmas e /api/usuarios
+app.use('/api/auth', authRoutes);
 app.use('/api/modalidades', modalidadesRoutes);
 app.use('/api/turmas', turmasRoutes);
-app.use('/api/usuarios', usuariosRoutes);
 
-// Qualquer rota que não existe: 404 em JSON
+// Rota que não existe: 404 no mesmo formato dos outros erros
 app.use((req, res) => {
   res.status(404).json({ erro: `Rota ${req.method} ${req.path} não existe` });
 });

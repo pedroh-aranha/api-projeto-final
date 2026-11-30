@@ -1,12 +1,15 @@
-import { Router } from "express";
-import{ listar, buscarPorId, atualizar, criar, excluir } from '../controllers/turmasController.js'
+// Routes de turmas: ler é livre; cadastrar, alterar e excluir exigem login.
+import { Router } from 'express';
+import { listar, buscarPorId, criar, atualizar, excluir, alterarStatus } from '../controllers/turmasController.js';
+import { autenticar } from '../middlewares/autenticar.js';
 
 const router = Router();
 
 router.get('/', listar);
 router.get('/:id', buscarPorId);
-router.put('/:id', atualizar)
-router.post('/', criar);
-router.delete('/:id', excluir);
+router.post('/', autenticar, criar);
+router.put('/:id', autenticar, atualizar);
+router.delete('/:id', autenticar, excluir);
+router.patch('/:id/status', autenticar, alterarStatus); // extensão opcional
 
 export default router;

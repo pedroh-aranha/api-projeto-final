@@ -1,80 +1,65 @@
-// Controller: as regras de cada operação de turmas. Os dados vêm do banco (Prisma).
+// Controller de turmas: agora com validação, erros padronizados e a modalidade junto.
 import { prisma } from '../lib/prisma.js';
+import { ErroApi } from '../erros.js';
+import { validarTurma, lerId } from '../validacao/turmaValidacao.js';
+
+// traz os dados da modalidade junto com cada item
+const incluir = { modalidade: true };
+
+async function buscarOuFalhar(id) {
+  const turma = await prisma.turma.findUnique({ where: { id }, include: incluir });
+  if (!turma) {
+    throw new ErroApi(404, 'Turma não encontrada');
+  }
+  return turma;
+}
+
+async function conferirModalidade(modalidadeId) {
+  if (modalidadeId === undefined) return;
+  const modalidade = await prisma.modalidade.findUnique({ where: { id: modalidadeId } });
+  if (!modalidade) {
+    throw new ErroApi(400, 'Dados inválidos', ['modalidadeId não existe']);
+  }
+}
 
 // GET /api/turmas
 export async function listar(req, res) {
-  const turmas = await prisma.turma.findMany({ orderBy: { id: 'asc' } });
+  const turmas = await prisma.turma.findMany({ include: incluir, orderBy: { id: 'asc' } });
   res.json(turmas);
 }
 
 // GET /api/turmas/:id
 export async function buscarPorId(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
-  }
-  const turma = await prisma.turma.findUnique({ where: { id } });
-  if (!turma) {
-    return res.status(404).json({ erro: 'Turma não encontrada' });
-  }
+  const turma = await buscarOuFalhar(lerId(req.params.id));
   res.json(turma);
 }
 
 // POST /api/turmas
 export async function criar(req, res) {
-  // req.body vem vazio (undefined) se o cliente não enviar JSON; ?? {} evita o erro
-  const { diaSemana, horario, instrutor, vagas, status, modalidadeId } = req.body ?? {};
-  if (!diaSemana) {
-    return res.status(400).json({ erro: 'O campo diaSemana é obrigatório' });
-  }
-  if (!horario) {
-    return res.status(400).json({ erro: 'O campo horario é obrigatório' });
-  }
-  if (!modalidadeId) {
-    return res.status(400).json({ erro: 'O campo modalidadeId é obrigatório' });
-  }
-  if (vagas !== undefined && !Number.isInteger(vagas)) {
-    return res.status(400).json({ erro: 'O campo vagas precisa ser um número inteiro' });
-  }
-  const modalidade = await prisma.modalidade.findUnique({ where: { id: Number(modalidadeId) } });
-  if (!modalidade) {
-    return res.status(400).json({ erro: 'modalidadeId não existe' });
-  }
-  // campos que não chegaram ficam undefined: o banco usa o valor padrão ou deixa vazio
+  const dados = req.body ?? {};
+  validarTurma(dados);
+  await conferirModalidade(dados.modalidadeId);
   const novo = await prisma.turma.create({
     data: {
-      diaSemana,
-      horario,
-      instrutor,
-      vagas,
-      status,
-      modalidadeId: modalidade.id,
+      diaSemana: dados.diaSemana,
+      horario: dados.horario,
+      instrutor: dados.instrutor,
+      vagas: dados.vagas,
+      status: dados.status,
+      modalidadeId: dados.modalidadeId,
     },
+    include: incluir,
   });
   res.status(201).json(novo);
 }
 
 // PUT /api/turmas/:id
 export async function atualizar(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
-  }
-  const existe = await prisma.turma.findUnique({ where: { id } });
-  if (!existe) {
-    return res.status(404).json({ erro: 'Turma não encontrada' });
-  }
+  const id = lerId(req.params.id);
+  await buscarOuFalhar(id);
   const dados = req.body ?? {};
-  if (dados.diaSemana === '') {
-    return res.status(400).json({ erro: 'O campo diaSemana não pode ficar vazio' });
-  }
-  if (dados.horario === '') {
-    return res.status(400).json({ erro: 'O campo horario não pode ficar vazio' });
-  }
-  if (dados.vagas !== undefined && !Number.isInteger(dados.vagas)) {
-    return res.status(400).json({ erro: 'O campo vagas precisa ser um número inteiro' });
-  }
-  // campos que não chegaram ficam undefined, e o Prisma não os altera
+  validarTurma(dados, true);
+  await conferirModalidade(dados.modalidadeId);
   const atualizado = await prisma.turma.update({
     where: { id },
     data: {
@@ -83,21 +68,31 @@ export async function atualizar(req, res) {
       instrutor: dados.instrutor,
       vagas: dados.vagas,
       status: dados.status,
+      modalidadeId: dados.modalidadeId,
     },
+    include: incluir,
   });
   res.json(atualizado);
 }
 
 // DELETE /api/turmas/:id
 export async function excluir(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
-  }
-  const existe = await prisma.turma.findUnique({ where: { id } });
-  if (!existe) {
-    return res.status(404).json({ erro: 'Turma não encontrada' });
-  }
+  const id = lerId(req.params.id);
+  await buscarOuFalhar(id);
   await prisma.turma.delete({ where: { id } });
   res.status(204).send();
+}
+
+// Extensão opcional · PATCH /api/turmas/:id/status
+const STATUS_VALIDOS = ['aberta', 'lotada', 'cancelada'];
+
+export async function alterarStatus(req, res) {
+  const id = lerId(req.params.id);
+  await buscarOuFalhar(id);
+  const { status } = req.body ?? {};
+  if (!STATUS_VALIDOS.includes(status)) {
+    throw new ErroApi(400, 'Dados inválidos', [`status precisa ser: ${STATUS_VALIDOS.join(', ')}`]);
+  }
+  const atualizado = await prisma.turma.update({ where: { id }, data: { status }, include: incluir });
+  res.json(atualizado);
 }
