@@ -33,6 +33,9 @@ export async function criar(req, res) {
   if (!modalidadeId) {
     return res.status(400).json({ erro: 'O campo modalidadeId é obrigatório' });
   }
+  if (vagas !== undefined && !Number.isInteger(vagas)) {
+    return res.status(400).json({ erro: 'O campo vagas precisa ser um número inteiro' });
+  }
   const modalidade = await prisma.modalidade.findUnique({ where: { id: Number(modalidadeId) } });
   if (!modalidade) {
     return res.status(400).json({ erro: 'modalidadeId não existe' });
@@ -67,6 +70,9 @@ export async function atualizar(req, res) {
   }
   if (dados.horario === '') {
     return res.status(400).json({ erro: 'O campo horario não pode ficar vazio' });
+  }
+  if (dados.vagas !== undefined && !Number.isInteger(dados.vagas)) {
+    return res.status(400).json({ erro: 'O campo vagas precisa ser um número inteiro' });
   }
   // campos que não chegaram ficam undefined, e o Prisma não os altera
   const atualizado = await prisma.turma.update({

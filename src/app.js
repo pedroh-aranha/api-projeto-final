@@ -1,30 +1,3 @@
-/*
-// app.js: monta a aplicação Express (rotas, middlewares).
-// Quem liga o servidor é o server.js. Separar os dois facilita testes e o deploy.
-import express from 'express';
-
-const app = express();
-
-// Permite receber JSON no corpo das requisições (usaremos no próximo encontro)
-app.use(express.json());
-
-// Rota de saúde: usada por serviços de nuvem para saber se a API está viva
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', horario: new Date().toISOString() });
-});
-
-// Rota raiz: apresenta a API
-app.get('/', (req, res) => {
-  res.json({
-    nome: 'gym controller',
-    versao: '0.1.0',
-    rotas: ['GET /health'],
-  });
-});
-
-
-
-export default app;*/
 // app.js: monta a aplicação Express (middlewares e rotas).
 import express from 'express';
 import modalidadesRoutes from './routes/modalidadesRoutes.js';
@@ -43,7 +16,7 @@ app.get('/health', (req, res) => {
 
 app.get('/', (req, res) => {
   res.json({
-    nome: 'API Help Desk TechNova',
+    nome: 'API Gym Controller',
     versao: '0.2.0',
     rotas: [
       'GET /api/modalidades',
@@ -67,7 +40,7 @@ app.get('/', (req, res) => {
   });
 });
 
-// Todas as rotas de chamados começam com /api/chamados
+// Rotas da API: /api/modalidades, /api/turmas e /api/usuarios
 app.use('/api/modalidades', modalidadesRoutes);
 app.use('/api/turmas', turmasRoutes);
 app.use('/api/usuarios', usuariosRoutes);
