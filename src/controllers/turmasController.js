@@ -1,9 +1,7 @@
-// Controller de turmas: agora com validação, erros padronizados e a modalidade junto.
 import { prisma } from '../lib/prisma.js';
 import { ErroApi } from '../erros.js';
 import { validarTurma, lerId } from '../validacao/turmaValidacao.js';
 
-// traz os dados da modalidade junto com cada item
 const incluir = { modalidade: true };
 
 async function buscarOuFalhar(id) {
